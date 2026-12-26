@@ -30,7 +30,7 @@ public class CodeCheckerController {
     }
 
     // New endpoint for real-time analysis using SSE
-    @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @PostMapping(value = "/stream", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE, produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @ResponseBody
     public Flux<ServerSentEvent<String>> streamAnalysis(@RequestParam("code") String code) {
         return codeCheckerService.analyzeCodeStream(code);

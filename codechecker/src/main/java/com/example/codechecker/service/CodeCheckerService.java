@@ -1,71 +1,66 @@
 package com.example.codechecker.service;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import com.fasterxml.jackson.databind.JsonNode;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
-import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
 public class CodeCheckerService {
+    private static final int MAX_CODE_LENGTH = 20000;
+    private static final int MAX_LINES = 200;
+    private final WebClient webClient;
+    private final String apiKey;
+    private final String modelName;
 
-    @Autowired(required = false)
-    private WebClient webClient;
+    public CodeCheckerService(WebClient webClient,
+                              @Value("${GEMINI_API_KEY:}") String apiKey,
+                              @Value("${GEMINI_MODEL:gemini-2.0-flash}") String modelName) {
+        this.webClient = webClient;
+        this.apiKey = apiKey;
+        this.modelName = modelName;
+    }
 
-    private static final String MODEL_NAME = "gemini-2.0-flash";
-    private static final String API_KEY = "";
-
-    // One-shot analysis method using a Map to build JSON payload
     public Mono<String> analyzeCode(String code) {
-        if (code == null || code.trim().isEmpty()) {
+        if (code == null || code.isBlank()) {
             return Mono.just("No code provided!");
         }
-        if (webClient == null) {
-            return Mono.just("WebClient not configured. Cannot call Gemini API.");
+        if (code.length() > MAX_CODE_LENGTH) {
+            return Mono.just("Code snippet is too long. Limit: 20,000 characters.");
         }
-
-        // Build the request body as a Map, letting Spring serialize it to JSON
-        Map<String, Object> requestBody = Map.of(
-                "contents", List.of(
-                        Map.of("parts", List.of(
-                                Map.of("text", "Debug and analyze this code snippet:\n" + code + "\nProvide suggestions for improvement.")
-                        ))
-                )
-        );
+        if (apiKey.isBlank()) {
+            return Mono.just("Configure GEMINI_API_KEY to enable live AI analysis.");
+        }
+        Map<String, Object> body = Map.of("contents", List.of(Map.of("parts",
+                List.of(Map.of("text", "Review this code snippet for possible defects and improvements. Explain uncertainty and do not execute the code:\n" + code)))));
 
         return webClient.post()
-                .uri("/models/" + MODEL_NAME + ":generateContent?key=" + API_KEY)
-                .bodyValue(requestBody)
+                .uri("/models/{model}:generateContent", modelName)
+                .header("x-goog-api-key", apiKey)
+                .bodyValue(body)
                 .retrieve()
-                .bodyToMono(String.class)
+                .bodyToMono(JsonNode.class)
+                .timeout(Duration.ofSeconds(30))
                 .map(response -> {
-                    // Parse the response (naively) to extract text or error
-                    if (response.contains("\"error\":")) {
-                        return "Error in API response: " + response;
-                    } else if (response.contains("\"text\":")) {
-                        String[] split = response.split("\"text\":");
-                        if (split.length > 1) {
-                            String textPart = split[1].split("}")[0].trim();
-                            textPart = textPart.replaceAll("^\"|\"$", "");
-                            return textPart;
+                    JsonNode parts = response.path("candidates").path(0).path("content").path("parts");
+                    StringBuilder output = new StringBuilder();
+                    for (JsonNode part : parts) {
+                        if (part.path("text").isTextual()) {
+                            if (!output.isEmpty()) output.append("\n");
+                            output.append(part.path("text").asText());
                         }
-                        return "Error: Could not parse 'text' field in API response.";
-                    } else {
-                        return "Error: No 'text' field in API response - " + response;
                     }
+                    return output.isEmpty() ? "No analysis text was returned." : output.toString();
                 })
-                .onErrorResume(WebClientResponseException.class, e ->
-                        Mono.just("Error calling Gemini API: " + e.getStatusCode() + " " + e.getResponseBodyAsString())
-                )
-                .onErrorResume(e ->
-                        Mono.just("Error: Unexpected failure - " + e.getMessage())
-                );
+                .onErrorReturn("AI analysis could not be completed. Check the model configuration and try again.");
     }
 
     /**
@@ -77,12 +72,17 @@ public class CodeCheckerService {
             return Flux.just(ServerSentEvent.builder("No code provided!").build());
         }
 
-        String[] lines = code.split("\n");
+        String[] lines = code.split("\\R", -1);
 
-        // Process each line with a delay, and check for errors using a naive approach.
+        if (code.length() > MAX_CODE_LENGTH || lines.length > MAX_LINES) {
+            return Flux.just(ServerSentEvent.<String>builder().event("complete")
+                    .data("Snippet exceeds the streaming limit (20,000 characters or 200 lines).").build());
+        }
+
+        // This is a bounded heuristic demonstration, not live model analysis.
         return Flux.fromArray(lines)
-                .delayElements(Duration.ofSeconds(1))
-                .flatMap(this::checkLine)
+                .delayElements(Duration.ofMillis(40))
+                .concatMap(this::checkLine)
                 .concatWith(Flux.just(
                         ServerSentEvent.<String>builder()
                                 .event("complete")
@@ -96,15 +96,15 @@ public class CodeCheckerService {
      * If found, emits both an "error" event and a "fix" event; otherwise, emits a "line" event.
      */
     private Flux<ServerSentEvent<String>> checkLine(String line) {
-        if (line.toLowerCase().contains("error")) {
+        if (line.toLowerCase(Locale.ROOT).contains("error")) {
             return Flux.just(
                     ServerSentEvent.<String>builder()
-                            .event("error")
+                            .event("finding")
                             .data("Error found in line: " + line)
                             .build(),
                     ServerSentEvent.<String>builder()
                             .event("fix")
-                            .data("Suggested fix: remove or handle 'error' in this line.")
+                            .data("Review the occurrence of the word error; this is a heuristic, not a validated defect.")
                             .build()
             );
         } else {
