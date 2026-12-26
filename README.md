@@ -2,6 +2,8 @@
 
 # AI Code Checker
 
+[![Java tests](https://github.com/regvedpande/springaicodechecker/actions/workflows/ci.yml/badge.svg)](https://github.com/regvedpande/springaicodechecker/actions/workflows/ci.yml)
+
 `Java` &nbsp; `Spring Boot` &nbsp; `WebFlux`
 
 An experimental code-review interface with a Gemini one-shot integration and server-sent-event demonstration for line-by-line feedback.
