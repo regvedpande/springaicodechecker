@@ -1,0 +1,25 @@
+name: Java CI
+on:
+  push:
+    branches: [main, "refine/**"]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: codechecker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: codechecker/pom.xml
+      - name: Build and test
+        run: mvn -B verify
