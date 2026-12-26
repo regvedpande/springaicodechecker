@@ -24,14 +24,23 @@ An experimental code-review interface with a Gemini one-shot integration and ser
 - [`codechecker/src/main/resources/templates/index.html`](codechecker/src/main/resources/templates/index.html)
 - [`codechecker/pom.xml`](codechecker/pom.xml)
 
+## Security and quality
+
+- Gemini credentials are read from `GEMINI_API_KEY` and transmitted through an API request header, never a query string.
+- The model is configurable via `GEMINI_MODEL`; responses are parsed as structured JSON.
+- Requests have input limits and a timeout. The heuristic stream uses POST and renders user-derived content as text.
+- [Regression tests](codechecker/src/test/java/com/example/codechecker/service/CodeCheckerServiceTest.java) and [GitHub Actions](https://github.com/regvedpande/springaicodechecker/actions) verify the Java build.
+
 ## Local development
 
 ```bash
 cd codechecker
+# Set GEMINI_API_KEY in your shell for live AI review
 ./mvnw spring-boot:run
+# Run tests: ./mvnw test
 ```
 
-The streaming path demonstrates heuristic feedback, not real AI streaming. Never send proprietary code, secrets or personal data to a model without permission. Configure any Gemini key locally; existing code requires configuration before live analysis.
+The streaming path demonstrates heuristic feedback, not real AI streaming. Never send proprietary code, secrets or personal data to a model without permission. Configure any Gemini key locally; the live analysis uses environment-based configuration.
 
 ---
 
