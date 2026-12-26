@@ -1,168 +1,62 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="UTF-8">
-    <title>AI Code Checker</title>
-    <!-- Google Fonts -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:400,500,700">
-    <style>
-        /* Reset */
-        * {
-          margin: 0;
-          padding: 0;
-          box-sizing: border-box;
-        }
-        body {
-          font-family: 'Inter', sans-serif;
-          background: #f5f5f5;
-          min-height: 100vh;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 20px;
-        }
-        /* Container with a wide layout */
-        .container {
-          background: #fff;
-          border-radius: 12px;
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-          width: 100%;
-          max-width: 1200px;
-          padding: 40px;
-          display: flex;
-          flex-direction: column;
-          gap: 30px;
-        }
-        h1 {
-          font-size: 2.5rem;
-          font-weight: 700;
-          text-align: center;
-          color: #111;
-        }
-        form {
-          display: flex;
-          flex-direction: column;
-          gap: 15px;
-          width: 100%;
-        }
-        textarea {
-          width: 100%;
-          height: 200px;
-          padding: 20px;
-          font-size: 1rem;
-          border: 1px solid #e2e8f0;
-          border-radius: 8px;
-          resize: vertical;
-          outline: none;
-          font-family: 'Inter', sans-serif;
-          background: #fafafa;
-        }
-        textarea:focus {
-          border-color: #6366f1;
-          box-shadow: 0 0 0 2px rgba(99,102,241,0.3);
-        }
-        .btn {
-          padding: 15px 25px;
-          border: none;
-          border-radius: 8px;
-          font-size: 1.1rem;
-          font-weight: 500;
-          cursor: pointer;
-          transition: background 0.3s ease;
-        }
-        .btn-check {
-          background-color: #6366f1;
-          color: #fff;
-        }
-        .btn-check:hover {
-          background-color: #4f46e5;
-        }
-        .btn-live {
-          background-color: #10b981;
-          color: #fff;
-        }
-        .btn-live:hover {
-          background-color: #059669;
-        }
-        .result, .live-result {
-          background: #fff;
-          border: 1px solid #e2e8f0;
-          border-radius: 8px;
-          padding: 20px;
-          box-shadow: 0 4px 8px rgba(0,0,0,0.05);
-          font-family: monospace;
-          font-size: 0.95rem;
-          white-space: pre-wrap;
-          max-height: 300px;
-          overflow-y: auto;
-        }
-        .result h2, .live-result h2 {
-          font-size: 1.2rem;
-          font-weight: 600;
-          margin-bottom: 10px;
-          color: #111;
-        }
-    </style>
-</head>
-<body>
-<div class="container">
-    <h1>AI Code Checker</h1>
-
-    <!-- One-shot Analysis Form -->
-    <form th:action="@{/check}" method="post">
-        <textarea name="code" placeholder="Paste your code here..." th:text="${code}"></textarea>
-        <button type="submit" class="btn btn-check">Check Code</button>
-    </form>
-
-    <!-- One-shot Analysis Result -->
-    <div class="result" th:if="${result}">
-        <h2>Result:</h2>
-        <p th:text="${result}"></p>
-    </div>
-
-    <!-- Live Analysis Area -->
-    <div class="live-result">
-        <h2>Live Analysis:</h2>
-        <div id="liveAnalysisOutput" style="margin-bottom: 10px;"></div>
-        <button id="startLiveAnalysis" class="btn btn-live">Start Live Analysis</button>
-    </div>
-</div>
-
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Code Checker</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#152c43;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6}.container{max-width:1050px;margin:48px auto;padding:24px}header{margin-bottom:28px}h1{margin:8px 0;font-size:clamp(2rem,5vw,3.5rem);letter-spacing:-.06em}.eyebrow{color:#0b6d8a;font-size:.78rem;font-weight:750;letter-spacing:.12em}.card{border:1px solid #d6e0eb;background:#fff;border-radius:14px;padding:24px;margin:18px 0;box-shadow:0 8px 30px #11243a08}label{display:block;font-weight:700;margin-bottom:10px}textarea{width:100%;min-height:250px;resize:vertical;border:1px solid #bdcbd9;border-radius:8px;padding:14px;background:#f8fafc;color:#142a43;font:15px/1.6 ui-monospace,monospace}.buttons{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}button{background:#17536b;color:white;font:inherit;font-weight:700;border:none;border-radius:8px;padding:12px 18px;cursor:pointer}button.secondary{background:#eaf2f5;color:#164b64}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,textarea:focus-visible{outline:3px solid #48a2bc;outline-offset:2px}.muted{font-size:.9rem;color:#516579}.output{white-space:pre-wrap;overflow-wrap:anywhere;max-height:400px;overflow:auto;background:#f3f6f9;border-radius:8px;padding:14px}.finding{color:#a34117}.fix{color:#08665f}.complete{color:#17536b}h2{margin-top:0;font-size:1.25rem}@media(max-width:580px){.container{margin:12px auto;padding:12px}.card{padding:16px}}
+</style>
+</head><body>
+<main class="container">
+<header><p class="eyebrow">DEVELOPER WORKSPACE</p><h1>AI Code Checker</h1><p>Review a short code snippet with Gemini, or explore a local heuristic demonstration.</p></header>
+<section class="card">
+<form th:action="@{/check}" method="post">
+<label for="code">Code snippet</label><textarea id="code" name="code" maxlength="20000" required th:text="${code}" placeholder="Paste a small, non-confidential snippet…"></textarea>
+<p class="muted">Do not submit secrets or proprietary code. Live AI review transmits the snippet to the configured provider.</p>
+<div class="buttons"><button type="submit">Review with AI</button><button type="button" id="startLiveAnalysis" class="secondary">Run heuristic demo</button></div>
+</form></section>
+<section class="card" th:if="${result}"><h2>AI feedback</h2><div class="output" th:text="${result}"></div><p class="muted">Review model suggestions independently.</p></section>
+<section class="card"><h2>Heuristic output</h2><p class="muted">This demonstration checks for the word error; it does not execute code or prove defects.</p><div id="liveAnalysisOutput" class="output" role="log" aria-live="polite">Ready to analyze.</div></section>
+</main>
 <script>
-    const startButton = document.getElementById('startLiveAnalysis');
-    const liveOutput = document.getElementById('liveAnalysisOutput');
-    let eventSource = null;
-
-    startButton.addEventListener('click', function() {
-      const code = document.querySelector('textarea').value.trim();
-      if (!code) {
-        alert('Please enter some code to analyze!');
-        return;
-      }
-      if (eventSource) {
-        eventSource.close();
-      }
-      const encodedCode = encodeURIComponent(code);
-      eventSource = new EventSource('/stream?code=' + encodedCode);
-      liveOutput.innerHTML = "";
-      eventSource.addEventListener('line', function(event) {
-        liveOutput.innerHTML += "✓ " + event.data + "<br>";
-      });
-      eventSource.addEventListener('error', function(event) {
-        liveOutput.innerHTML += "<span style='color: #ff6b6b;'>⚠ " + event.data + "</span><br>";
-      });
-      eventSource.addEventListener('fix', function(event) {
-        liveOutput.innerHTML += "<span style='color: #ffde59;'>➜ Fix: " + event.data + "</span><br>";
-      });
-      eventSource.addEventListener('complete', function(event) {
-        liveOutput.innerHTML += "<span style='color: #9cff9c;'>★ " + event.data + "</span><br>";
-        eventSource.close();
-      });
-      eventSource.onerror = function() {
-        liveOutput.innerHTML += "<span style='color: #ff6b6b;'>Unexpected error or connection closed.</span><br>";
-        eventSource.close();
-      };
-    });
-</script>
-</body>
-</html>
+const start = document.getElementById('startLiveAnalysis');
+const out = document.getElementById('liveAnalysisOutput');
+function append(text, type) {
+    const row = document.createElement('div');
+    row.className = ['finding','fix','complete'].includes(type) ? type : 'line';
+    row.textContent = text;
+    out.append(row);
+}
+function consume(packet) {
+    let kind = 'line', data = [];
+    for (const field of packet.split(/\r?\n/)) {
+        if (field.startsWith('event:')) kind = field.slice(6).trim();
+        if (field.startsWith('data:')) data.push(field.slice(5).replace(/^ /,''));
+    }
+    if (data.length) append(data.join('\n'), kind);
+}
+start.addEventListener('click', async () => {
+    const code = document.getElementById('code').value;
+    out.replaceChildren();
+    if (!code.trim()) { append('Enter a code snippet first.', 'finding'); return; }
+    start.disabled = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30000);
+    try {
+        const response = await fetch('/stream', {method:'POST',headers:{'Accept':'text/event-stream'},body:new URLSearchParams({code}),signal:controller.signal});
+        if (!response.ok || !response.body) throw new Error('Unavailable');
+        const reader = response.body.getReader(), decoder = new TextDecoder();
+        let buffer = '';
+        while (true) {
+            const {value,done} = await reader.read();
+            buffer += done ? decoder.decode() : decoder.decode(value,{stream:true});
+            const packets = buffer.split(/\r?\n\r?\n/);
+            buffer = packets.pop();
+            packets.forEach(consume);
+            if (done) break;
+        }
+        if (buffer.trim()) consume(buffer);
+    } catch { append('The analysis could not finish. Please retry.', 'finding'); }
+    finally { clearTimeout(timer); start.disabled = false; }
+});
+</script></body></html>

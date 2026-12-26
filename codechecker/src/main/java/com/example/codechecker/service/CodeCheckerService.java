@@ -10,10 +10,13 @@ import reactor.core.publisher.Mono;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
 public class CodeCheckerService {
+    private static final int MAX_CODE_LENGTH = 20000;
+    private static final int MAX_LINES = 200;
     private final WebClient webClient;
     private final String apiKey;
     private final String modelName;
@@ -30,7 +33,7 @@ public class CodeCheckerService {
         if (code == null || code.isBlank()) {
             return Mono.just("No code provided!");
         }
-        if (code.length() > 20000) {
+        if (code.length() > MAX_CODE_LENGTH) {
             return Mono.just("Code snippet is too long. Limit: 20,000 characters.");
         }
         if (apiKey.isBlank()) {
@@ -69,12 +72,17 @@ public class CodeCheckerService {
             return Flux.just(ServerSentEvent.builder("No code provided!").build());
         }
 
-        String[] lines = code.split("\n");
+        String[] lines = code.split("\\R", -1);
 
-        // Process each line with a delay, and check for errors using a naive approach.
+        if (code.length() > MAX_CODE_LENGTH || lines.length > MAX_LINES) {
+            return Flux.just(ServerSentEvent.<String>builder().event("complete")
+                    .data("Snippet exceeds the streaming limit (20,000 characters or 200 lines).").build());
+        }
+
+        // This is a bounded heuristic demonstration, not live model analysis.
         return Flux.fromArray(lines)
-                .delayElements(Duration.ofSeconds(1))
-                .flatMap(this::checkLine)
+                .delayElements(Duration.ofMillis(40))
+                .concatMap(this::checkLine)
                 .concatWith(Flux.just(
                         ServerSentEvent.<String>builder()
                                 .event("complete")
@@ -88,15 +96,15 @@ public class CodeCheckerService {
      * If found, emits both an "error" event and a "fix" event; otherwise, emits a "line" event.
      */
     private Flux<ServerSentEvent<String>> checkLine(String line) {
-        if (line.toLowerCase().contains("error")) {
+        if (line.toLowerCase(Locale.ROOT).contains("error")) {
             return Flux.just(
                     ServerSentEvent.<String>builder()
-                            .event("error")
+                            .event("finding")
                             .data("Error found in line: " + line)
                             .build(),
                     ServerSentEvent.<String>builder()
                             .event("fix")
-                            .data("Suggested fix: remove or handle 'error' in this line.")
+                            .data("Review the occurrence of the word error; this is a heuristic, not a validated defect.")
                             .build()
             );
         } else {
