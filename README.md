@@ -1,8 +1,21 @@
+![AI Code Checker — CODE REVIEW EXPERIMENT](docs/portfolio/cover.svg)
+
 # AI Code Checker
 
-**Java · Spring Boot · WebFlux**
+`Java` &nbsp; `Spring Boot` &nbsp; `WebFlux`
 
 An experimental code-review interface with a Gemini one-shot integration and server-sent-event demonstration for line-by-line feedback.
+
+[Explore the source](#explore-the-source) · [Local development](#local-development) · [Portfolio](https://github.com/regvedpande)
+
+---
+
+## At a glance
+
+| AI experiment | What to explore |
+| :--- | :--- |
+| **Code-review endpoint** | Reactive service |
+| **Simulated line analysis** | See the implementation and project-specific notes below. |
 
 ## Explore the source
 
@@ -20,4 +33,6 @@ cd codechecker
 
 The streaming path demonstrates heuristic feedback, not real AI streaming. Never send proprietary code, secrets or personal data to a model without permission. Configure any Gemini key locally; existing code requires configuration before live analysis.
 
-[Back to engineering portfolio](https://github.com/regvedpande)
+---
+
+<sub>Regved Pande · [Engineering portfolio](https://github.com/regvedpande)</sub>
